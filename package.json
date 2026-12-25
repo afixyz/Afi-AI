@@ -1,0 +1,7 @@
+{
+  "name": "afi-ai",
+  "private": true,
+  "dependencies": {
+    "openai": "^7.82.1"
+  }
+}
