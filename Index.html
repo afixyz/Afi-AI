@@ -74,7 +74,44 @@ textarea{flex:1;min-height:25px;max-height:100px;resize:none;border:0;outline:0;
 <script>
 const input=document.getElementById('input'),messages=document.getElementById('messages'),hero=document.getElementById('hero');
 function add(text,who){hero.style.paddingTop='1vh';document.getElementById('quick').style.display='none';const el=document.createElement('div');el.className='msg '+who;if(who==='ai'){const label=document.createElement('small');label.textContent='AFI AI';el.append(label)}el.append(document.createTextNode(text));messages.append(el);messages.scrollTop=messages.scrollHeight}
-function send(v){const text=(v||input.value).trim();if(!text)return;add(text,'user');input.value='';input.style.height='auto';const typing=document.createElement('div');typing.className='msg ai typing';typing.innerHTML='<i></i><i></i><i></i>';messages.append(typing);messages.scrollTop=messages.scrollHeight;setTimeout(()=>{typing.remove();add('The visual chat is ready. The AI model is not connected yet. Next we can connect a real model securely through a backend.','ai')},1000)}
+
+async function send(v) {
+  const text = (v || input.value).trim();
+  if (!text) return;
+
+  add(text, "user");
+  input.value = "";
+  input.style.height = "auto";
+
+  const typing = document.createElement("div");
+  typing.className = "msg ai typing";
+  typing.innerHTML = "<i></i><i></i><i></i>";
+  messages.append(typing);
+
+  try {
+    const response = await fetch("/.netlify/functions/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await response.json();
+    typing.remove();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    add(data.reply, "ai");
+
+  } catch (error) {
+    typing.remove();
+    add("Connection error: " + error.message, "ai");
+  }
+}
+
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();send()});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,100)+'px'});
 document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;input.focus()}));
 </script>
